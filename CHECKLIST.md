@@ -48,5 +48,5 @@
 - [ ] The "First rep" badge appears
 
 ## Later (not now)
-- [ ] Push to GitHub
+- [x] Pushed to GitHub: https://github.com/nvbcrack/gym-helper
 - [ ] Put the app online (Vercel)
