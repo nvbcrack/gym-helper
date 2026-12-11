@@ -113,13 +113,13 @@ const pick = (pair: [string, string], lang: Lang) => (lang === "es" ? pair[1] : 
 /** Builds a full weekly routine from the profile. Same input → same routine. */
 export function generateRoutine(profile: Profile, meta: RoutineMeta, lang: Lang): Routine {
   const goal: Goal = profile.goal ?? "general";
-  // Calisthenics is bodyweight training, whatever equipment is available.
-  const equipment = profile.goal === "calisthenics" ? "bodyweight" : (profile.equipment ?? "bodyweight");
+  // Use what the person has: a gym means weights and machines, whatever the goal.
+  const equipment = profile.equipment ?? "bodyweight";
   const experience: Experience = profile.experience ?? "beginner";
   const daysPerWeek = Math.min(7, Math.max(1, profile.days_per_week ?? 3));
   // Simple bodyweight exercises need more reps to get a real training effect.
   const scheme: Scheme =
-    goal === "calisthenics" && experience !== "advanced"
+    goal === "calisthenics" && experience !== "advanced" && equipment === "bodyweight"
       ? { compound: ["8-12", 90], accessory: ["10-15", 60] }
       : SCHEMES[goal];
   const baseSets = experience === "advanced" ? 4 : 3;
