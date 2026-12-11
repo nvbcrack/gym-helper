@@ -1,0 +1,20 @@
+import type { Metadata, Viewport } from "next";
+import { Archivo } from "next/font/google";
+import "./globals.css";
+import { TzCookie } from "@/components/tz-cookie";
+
+const body = Archivo({ subsets: ["latin"], variable: "--font-body" });
+
+export const metadata: Metadata = { title: "Gym Helper" };
+export const viewport: Viewport = { themeColor: "#f4f4f2", width: "device-width", initialScale: 1 };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={body.variable}>
+      <body className="min-h-dvh font-sans">
+        <TzCookie />
+        <div className="mx-auto min-h-dvh max-w-md">{children}</div>
+      </body>
+    </html>
+  );
+}

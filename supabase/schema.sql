@@ -1,0 +1,85 @@
+-- Gym Helper database. Paste this whole file into Supabase → SQL Editor → Run.
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users on delete cascade,
+  name text,
+  age int,
+  sex text,
+  height_cm numeric,
+  weight_kg numeric,
+  units text not null default 'metric',
+  days_per_week int,
+  goal text,
+  experience text,
+  equipment text,
+  session_minutes int,
+  limitations text,
+  language text not null default 'en',
+  onboarded boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.weight_logs (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users on delete cascade default auth.uid(),
+  weight_kg numeric not null,
+  logged_at timestamptz not null default now()
+);
+
+create table if not exists public.routines (
+  user_id uuid primary key references auth.users on delete cascade default auth.uid(),
+  plan jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.workouts (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users on delete cascade default auth.uid(),
+  day date not null,
+  created_at timestamptz not null default now(),
+  unique (user_id, day)
+);
+
+create table if not exists public.badges (
+  user_id uuid not null references auth.users on delete cascade default auth.uid(),
+  badge_id text not null,
+  earned_at timestamptz not null default now(),
+  primary key (user_id, badge_id)
+);
+
+create index if not exists weight_logs_user_idx on public.weight_logs (user_id, logged_at);
+
+-- Row level security: every user can only see and change their own rows.
+alter table public.profiles enable row level security;
+alter table public.weight_logs enable row level security;
+alter table public.routines enable row level security;
+alter table public.workouts enable row level security;
+alter table public.badges enable row level security;
+
+drop policy if exists "own profile" on public.profiles;
+create policy "own profile" on public.profiles for all
+  using (auth.uid() = id) with check (auth.uid() = id);
+
+drop policy if exists "own weight logs" on public.weight_logs;
+create policy "own weight logs" on public.weight_logs for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "own routine" on public.routines;
+create policy "own routine" on public.routines for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "own workouts" on public.workouts;
+create policy "own workouts" on public.workouts for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "own badges" on public.badges;
+create policy "own badges" on public.badges for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Logged-in users may use the tables (the policies above still limit them to their own rows).
+-- Visitors who are not logged in (anon) get no access.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on
+  public.profiles, public.weight_logs, public.routines, public.workouts, public.badges
+  to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
