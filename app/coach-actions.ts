@@ -43,10 +43,10 @@ export async function coachAction(action: CoachAction): Promise<CoachReply> {
     case "build":
       return save(base, r.built);
     case "harder":
-      if (base.level >= 2) return { text: r.harderMax, routineChanged: false, badges: [] };
+      if (base.level >= 3) return { text: r.harderMax, routineChanged: false, badges: [] };
       return save({ ...base, level: base.level + 1 }, r.harder);
     case "easier":
-      if (base.level <= -1) return { text: r.easierMin, routineChanged: false, badges: [] };
+      if (base.level <= -2) return { text: r.easierMin, routineChanged: false, badges: [] };
       return save({ ...base, level: base.level - 1 }, r.easier);
     case "shorter":
       if (base.minutes <= 30) return { text: r.shorterMin, routineChanged: false, badges: [] };

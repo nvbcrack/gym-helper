@@ -20,7 +20,8 @@
 - [x] Screen 7: profile (badges, weight log and chart, edit answers, language switch, log out)
 - [x] Screen 5: free built-in coach with guided buttons (build, harder, easier, shorter, longer, food guide, tips)
 - [x] Routine builder: exercise library in EN/ES; the routine is built automatically after onboarding and redone in the new language when you switch
-- [x] Beginners and intermediates only get simple, well-known exercises (65: squats, push-ups, lunges, crunches, planks, glute bridges, rows, curls…). Anything technical (handstands, crow pose, pike holds, pull-ups without help, jump lunges, Nordic curls, L-sits) is for advanced users only
+- [x] Each goal trains differently, based on research: Build muscle (each muscle twice a week, 10-20 sets, big lifts + isolation), Get stronger (one heavy main lift per day: squat, bench, deadlift, overhead press), Lose fat (supersets + interval finishers + cardio days), Calisthenics (skill first, bodyweight progressions, added weight at the gym), General fitness (full-body strength + ~150 min cardio + balance)
+- [x] No more beginner / intermediate / advanced: everyone starts at the standard version; the coach's Harder / Easier buttons (6 steps) and each exercise's "Easier / Harder" option adjust it
 - [x] Choosing a gym always means weights (barbell, dumbbells, machines), whatever the goal
 - [x] Tap any exercise or warm-up drill (Home or Routine) to see a how-to guide: muscles worked, 3 steps and a key tip, in English and Spanish (every exercise has one)
 - [x] Warm-up before every session (light cardio, mobility, core) that scales with session length: about 5 min for 30-min sessions, up to 12 min for 90-min sessions

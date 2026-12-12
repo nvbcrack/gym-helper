@@ -1,61 +1,8 @@
-import type { Experience, Goal, Lang, Profile } from "@/lib/types";
+import type { Equipment, Goal, Lang, Profile } from "@/lib/types";
 import type { Routine, RoutineDay, RoutineMeta } from "@/lib/routine";
-import { COMPOUND, LIBRARY, type Ex, type Pattern } from "./exercises";
-import { buildWarmup, warmupMinutes, type WarmupFocus } from "./warmup";
-
-const WARMUP_FOCUS: Record<string, WarmupFocus> = {
-  fullA: "full", fullB: "full", fullC: "full",
-  upper: "upper", push: "upper", pull: "upper",
-  lower: "lower", legs: "lower",
-};
-
-type DayKind = "fullA" | "fullB" | "fullC" | "upper" | "lower" | "push" | "pull" | "legs" | "recovery";
-
-const DAY_PATTERNS: Record<DayKind, Pattern[]> = {
-  fullA: ["squat", "hpush", "hpull", "hinge", "vpush", "core", "biceps", "triceps"],
-  fullB: ["hinge", "vpush", "vpull", "lunge", "hpush", "core", "shoulders", "calves"],
-  fullC: ["lunge", "hpush", "hpull", "squat", "vpull", "core", "triceps", "biceps"],
-  upper: ["hpush", "hpull", "vpush", "vpull", "shoulders", "biceps", "triceps", "core"],
-  lower: ["squat", "hinge", "lunge", "calves", "core"],
-  push: ["hpush", "vpush", "shoulders", "triceps", "core"],
-  pull: ["vpull", "hpull", "biceps", "shoulders", "core"],
-  legs: ["squat", "hinge", "lunge", "calves", "core"],
-  recovery: ["mobility"],
-};
-
-const TITLES: Record<DayKind, [string, string]> = {
-  fullA: ["Full body A", "Cuerpo completo A"],
-  fullB: ["Full body B", "Cuerpo completo B"],
-  fullC: ["Full body C", "Cuerpo completo C"],
-  upper: ["Upper", "Torso"],
-  lower: ["Lower", "Pierna"],
-  push: ["Push", "Empuje"],
-  pull: ["Pull", "Tirón"],
-  legs: ["Legs", "Pierna"],
-  recovery: ["Active recovery", "Recuperación activa"],
-};
-
-const FOCUS: Record<DayKind, [string, string]> = {
-  fullA: ["Squat, push and pull", "Sentadilla, empuje y tirón"],
-  fullB: ["Hinge, overhead and pull-ups", "Bisagra, press y dominadas"],
-  fullC: ["Single-leg work and upper body", "Trabajo a una pierna y torso"],
-  upper: ["Chest, back, shoulders, arms", "Pecho, espalda, hombros, brazos"],
-  lower: ["Quads, hamstrings, glutes", "Cuádriceps, femorales, glúteos"],
-  push: ["Chest, shoulders, triceps", "Pecho, hombros, tríceps"],
-  pull: ["Back, biceps, rear shoulders", "Espalda, bíceps, hombro posterior"],
-  legs: ["Quads, hamstrings, glutes, calves", "Cuádriceps, femorales, glúteos, gemelos"],
-  recovery: ["Move easy, recover for tomorrow", "Muévete suave, recupera para mañana"],
-};
-
-const SPLITS: Record<number, DayKind[]> = {
-  1: ["fullA"],
-  2: ["fullA", "fullB"],
-  3: ["fullA", "fullB", "fullC"],
-  4: ["upper", "lower", "upper", "lower"],
-  5: ["push", "pull", "legs", "upper", "lower"],
-  6: ["push", "pull", "legs", "push", "pull", "legs"],
-  7: ["push", "pull", "legs", "push", "pull", "legs", "recovery"],
-};
+import { LIBRARY, startIndex, type Ex } from "./exercises";
+import { PROGRAMS, type DayTemplate, type Role, type Slot } from "./programs";
+import { buildWarmup, warmupMinutes } from "./warmup";
 
 const WEEKDAYS: Record<number, number[]> = {
   1: [3],
@@ -67,16 +14,6 @@ const WEEKDAYS: Record<number, number[]> = {
   7: [1, 2, 3, 4, 5, 6, 7],
 };
 
-const SPLIT_NAMES: Record<number, [string, string]> = {
-  1: ["Full body", "Cuerpo completo"],
-  2: ["Full body", "Cuerpo completo"],
-  3: ["Full body", "Cuerpo completo"],
-  4: ["Upper / Lower", "Torso / Pierna"],
-  5: ["Push / Pull / Legs + Upper / Lower", "Empuje / Tirón / Pierna + Torso / Pierna"],
-  6: ["Push / Pull / Legs ×2", "Empuje / Tirón / Pierna ×2"],
-  7: ["Push / Pull / Legs ×2 + recovery", "Empuje / Tirón / Pierna ×2 + recuperación"],
-};
-
 const GOAL_NAMES: Record<Goal, [string, string]> = {
   muscle: ["Muscle", "Músculo"],
   calisthenics: ["Calisthenics", "Calistenia"],
@@ -85,123 +22,254 @@ const GOAL_NAMES: Record<Goal, [string, string]> = {
   general: ["Fitness", "Forma física"],
 };
 
-interface Scheme {
-  compound: [reps: string, rest: number];
-  accessory: [reps: string, rest: number];
+interface Rx {
+  sets: number;
+  reps: string;
+  rest: number;
 }
 
-const SCHEMES: Record<Goal, Scheme> = {
-  muscle: { compound: ["8-10", 120], accessory: ["10-15", 60] },
-  strength: { compound: ["3-5", 180], accessory: ["8-10", 90] },
-  fatloss: { compound: ["10-12", 60], accessory: ["12-15", 45] },
-  calisthenics: { compound: ["5-8", 120], accessory: ["8-12", 60] },
-  general: { compound: ["8-12", 90], accessory: ["12-15", 60] },
+/** Sets × reps and rest for each kind of exercise, per goal. */
+const SCHEMES: Record<Goal, Partial<Record<Role, Rx>>> = {
+  muscle: {
+    compound: { sets: 3, reps: "6-10", rest: 120 },
+    iso: { sets: 3, reps: "10-15", rest: 60 },
+    core: { sets: 3, reps: "10-15", rest: 60 },
+  },
+  strength: {
+    main: { sets: 5, reps: "3-5", rest: 180 },
+    compound: { sets: 3, reps: "5-8", rest: 150 },
+    iso: { sets: 3, reps: "8-12", rest: 90 },
+    core: { sets: 3, reps: "8-12", rest: 60 },
+  },
+  fatloss: {
+    compound: { sets: 3, reps: "10-15", rest: 75 },
+    iso: { sets: 3, reps: "12-15", rest: 45 },
+    core: { sets: 3, reps: "12-15", rest: 45 },
+  },
+  calisthenics: {
+    skill: { sets: 4, reps: "", rest: 60 },
+    compound: { sets: 3, reps: "5-10", rest: 90 },
+    iso: { sets: 3, reps: "10-15", rest: 60 },
+    core: { sets: 3, reps: "8-12", rest: 60 },
+  },
+  general: {
+    compound: { sets: 3, reps: "8-12", rest: 90 },
+    iso: { sets: 2, reps: "10-15", rest: 60 },
+    core: { sets: 2, reps: "10-15", rest: 45 },
+  },
+};
+const DEFAULT_RX: Rx = { sets: 3, reps: "10-12", rest: 60 };
+
+/**
+ * Some goals start from a different version of the same movement:
+ * fat-loss circuits use quick-to-set-up dumbbell and bodyweight moves (good for supersets),
+ * general fitness uses machines and seated versions that are easy to learn and safe.
+ */
+const PREFER: Partial<Record<Goal, string[]>> = {
+  fatloss: [
+    "Goblet squat", "Dumbbell Romanian deadlift", "Dumbbell walking lunge", "Push-up",
+    "One-arm dumbbell row", "Dumbbell shoulder press", "Bent-over dumbbell row",
+  ],
+  general: [
+    "Leg press", "Dumbbell Romanian deadlift", "Reverse lunge", "Dumbbell bench press",
+    "Seated cable row", "Seated dumbbell press", "Lat pulldown",
+  ],
 };
 
-const EXP_INDEX: Record<Experience, number> = { beginner: 0, intermediate: 1, advanced: 2 };
+/** Big lifts take longer, supersets save time, isolation is quick. */
+const COUNT_ADJUST: Record<Goal, number> = { muscle: 1, strength: -1, fatloss: 1, calisthenics: 1, general: 0 };
 
 function exerciseCount(minutes: number): number {
-  if (minutes <= 30) return 4;
-  if (minutes <= 45) return 5;
-  if (minutes <= 60) return 6;
-  if (minutes <= 75) return 7;
+  if (minutes <= 25) return 4;
+  if (minutes <= 38) return 5;
+  if (minutes <= 52) return 6;
+  if (minutes <= 65) return 7;
   return 8;
 }
 
+/** "Harder" moves one step up the list every two levels, so sets rise first. */
+const shiftFor = (level: number) => Math.sign(level) * Math.floor((Math.abs(level) + 1) / 2);
+const round5 = (n: number) => Math.max(5, Math.round(n / 5) * 5);
 const pick = (pair: [string, string], lang: Lang) => (lang === "es" ? pair[1] : pair[0]);
+const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
+
+interface Built {
+  name: string;
+  sets: number;
+  reps: string;
+  rest_seconds: number;
+  notes: string;
+  pair?: string;
+  cardioMin: number;
+}
 
 /** Builds a full weekly routine from the profile. Same input → same routine. */
 export function generateRoutine(profile: Profile, meta: RoutineMeta, lang: Lang): Routine {
   const goal: Goal = profile.goal ?? "general";
-  // Use what the person has: a gym means weights and machines, whatever the goal.
-  const equipment = profile.equipment ?? "bodyweight";
-  const experience: Experience = profile.experience ?? "beginner";
-  const daysPerWeek = Math.min(7, Math.max(1, profile.days_per_week ?? 3));
-  // Simple bodyweight exercises need more reps to get a real training effect.
-  const scheme: Scheme =
-    goal === "calisthenics" && experience !== "advanced" && equipment === "bodyweight"
-      ? { compound: ["8-12", 90], accessory: ["10-15", 60] }
-      : SCHEMES[goal];
-  const baseSets = experience === "advanced" ? 4 : 3;
-  const sets = Math.min(6, Math.max(2, baseSets + meta.level));
-  const variation = EXP_INDEX[experience] + meta.level;
-  // The warm-up comes out of the session time.
-  const count = exerciseCount(meta.minutes - warmupMinutes(meta.minutes));
-  const seen = new Map<DayKind, number>();
+  const equipment: Equipment = profile.equipment ?? "bodyweight";
+  const daysPerWeek = clamp(profile.days_per_week ?? 3, 1, 7);
+  const program = PROGRAMS[goal];
+  const level = meta.level;
+  const shift = shiftFor(level);
+  const workMinutes = meta.minutes - warmupMinutes(meta.minutes);
+  const count = Math.max(3, exerciseCount(workMinutes) + COUNT_ADJUST[goal]);
+  const seen = new Map<DayTemplate, number>();
 
-  const days: RoutineDay[] = SPLITS[daysPerWeek].map((kind, i) => {
-    const repeat = seen.get(kind) ?? 0;
-    seen.set(kind, repeat + 1);
-    const allowed = (p: Pattern) =>
-      experience === "advanced" ? LIBRARY[p][equipment] : LIBRARY[p][equipment].filter((e) => !e.advanced);
-    // Skip movements with no simple option for this person (e.g. no bodyweight biceps exercise without a bar).
-    let patterns = DAY_PATTERNS[kind].filter((p) => allowed(p).length > 0);
-    if (kind !== "recovery") {
-      if (goal === "calisthenics" && experience === "advanced") patterns = ["skill", ...patterns];
-      patterns = patterns.slice(0, count);
-      if (goal === "fatloss") patterns = [...patterns.slice(0, count - 1), "conditioning"];
+  const rxFor = (role: Role): Rx => {
+    const base = SCHEMES[goal][role] ?? DEFAULT_RX;
+    // Bodyweight exercises need more reps to be hard enough (except for strength and calisthenics, which use harder variations).
+    if (equipment === "bodyweight" && role === "compound" && (goal === "muscle" || goal === "fatloss" || goal === "general"))
+      return { ...base, reps: "10-20" };
+    return base;
+  };
+
+  const buildSlot = (slot: Slot, repeat: number, used: Set<string>, fixedDay: boolean): Built | null => {
+    const list = LIBRARY[slot.p][equipment];
+    if (!list.length) return null;
+    const preferred = slot.r === "compound" ? list.findIndex((e) => PREFER[goal]?.includes(e.en)) : -1;
+    const start = preferred >= 0 ? preferred : startIndex(list);
+    // The main lift stays the main lift; harder/easier only changes its sets.
+    const move = slot.r === "main" || slot.r === "cardio" || slot.r === "mobility" ? 0 : shift;
+    // Variety steps never stack: at most one step past the standard version (skills never move for repeats).
+    const variety = slot.r === "skill" ? (slot.alt ?? 0) : Math.min(1, (slot.alt ?? 0) + (repeat > 0 ? 1 : 0));
+    let index = clamp(start + move + variety, 0, list.length - 1);
+    if (used.has(list[index].en)) {
+      // Same exercise already today: try the nearest other variation.
+      const order = list.map((_, k) => k).sort((a, b) => Math.abs(a - index) - Math.abs(b - index));
+      const free = order.find((k) => !used.has(list[k].en));
+      if (free === undefined) return null;
+      index = free;
     }
-    const used = new Set<string>();
-    const exercises = patterns.flatMap((p) => {
-      const list = allowed(p);
-      // On the second time a day repeats in the week, use the next variation for variety.
-      let index = clamp(variation + (repeat > 0 && p !== "mobility" ? 1 : 0), 0, list.length - 1);
-      let ex: Ex = list[index];
-      if (used.has(ex.en)) {
-        const alt = list.findIndex((e) => !used.has(e.en));
-        if (alt >= 0) {
-          index = alt;
-          ex = list[alt];
-        }
-      }
-      if (used.has(ex.en)) return [];
-      used.add(ex.en);
-      const compound = COMPOUND.includes(p);
-      const [reps, rest] = compound ? scheme.compound : scheme.accessory;
-      const isConditioning = p === "conditioning";
-      const isMobility = p === "mobility";
-      return [
-        {
-          name: pick([ex.en, ex.es], lang),
-          sets: isMobility || ex.hold?.includes("min") ? 1 : isConditioning ? 6 + Math.max(0, meta.level) * 2 : compound ? sets : Math.max(2, sets - 1),
-          reps: ex.hold ?? reps,
-          rest_seconds: isMobility ? 0 : isConditioning ? 0 : ex.hold ? 60 : rest,
-          notes: [
-            ex.note ? pick(ex.note, lang) : "",
-            index > 0 && !isConditioning && !isMobility
-              ? `${lang === "es" ? "¿Muy difícil? Prueba" : "Too hard? Try"}: ${pick([list[index - 1].en, list[index - 1].es], lang)}`
-              : "",
-          ]
-            .filter(Boolean)
-            .join(" · "),
-        },
-      ];
-    });
-    const suffix = repeat > 0 && !kind.startsWith("full") && kind !== "recovery" ? " B" : "";
-    const warm = kind === "recovery" ? null : buildWarmup(WARMUP_FOCUS[kind], equipment, meta.minutes, lang);
+    const ex: Ex = list[index];
+    used.add(ex.en);
+
+    const notes: string[] = [];
+    if (ex.note) notes.push(pick(ex.note, lang));
+
+    if (slot.r === "cardio") {
+      const min = fixedDay ? clamp(round5(meta.minutes - 10), 20, 60) : 15;
+      return { name: pick([ex.en, ex.es], lang), sets: 1, reps: `${min} min`, rest_seconds: 0, notes: notes.join(" · "), cardioMin: min };
+    }
+    if (slot.r === "mobility") {
+      return { name: pick([ex.en, ex.es], lang), sets: 1, reps: ex.hold ?? "20 min", rest_seconds: 0, notes: "", cardioMin: 0 };
+    }
+    if (slot.r === "intervals") {
+      const rounds = clamp((fixedDay ? 12 : 8) + level * 2, 4, 20);
+      notes.push(lang === "es" ? `${rounds} rondas` : `${rounds} rounds`);
+      return { name: pick([ex.en, ex.es], lang), sets: rounds, reps: ex.hold ?? "30s", rest_seconds: 0, notes: notes.join(" · "), cardioMin: rounds };
+    }
+    if (slot.r === "balance") {
+      return { name: pick([ex.en, ex.es], lang), sets: 2, reps: ex.hold ?? (lang === "es" ? "8 por pierna" : "8 each leg"), rest_seconds: 30, notes: notes.join(" · "), cardioMin: 0 };
+    }
+
+    const rx = rxFor(slot.r);
+    // With only 2-3 days, big lifts get an extra set so each muscle still gets ~10 sets a week.
+    const extra = goal === "muscle" && daysPerWeek <= 3 && slot.r === "compound" ? 1 : 0;
+    const sets = clamp(rx.sets + extra + level, 2, 6);
+    if (slot.r === "main")
+      notes.push(lang === "es" ? "Principal: 2-3 series ligeras antes" : "Main lift: 2-3 lighter warm-up sets first");
+    if (index > 0) notes.push(`${lang === "es" ? "Más fácil" : "Easier"}: ${pick([list[index - 1].en, list[index - 1].es], lang)}`);
+    if (index < list.length - 1 && slot.r !== "main")
+      notes.push(`${lang === "es" ? "Más difícil" : "Harder"}: ${pick([list[index + 1].en, list[index + 1].es], lang)}`);
     return {
-      weekday: WEEKDAYS[daysPerWeek][i],
-      title: pick(TITLES[kind], lang) + suffix,
-      focus: pick(FOCUS[kind], lang),
+      name: pick([ex.en, ex.es], lang),
+      sets,
+      reps: ex.hold ?? rx.reps,
+      rest_seconds: ex.hold && slot.r !== "skill" ? 45 : rx.rest,
+      notes: notes.join(" · "),
+      pair: slot.pair,
+      cardioMin: 0,
+    };
+  };
+
+  let weeklyCardio = 0;
+  const days: RoutineDay[] = program.days[daysPerWeek].map((tpl, dayIndex) => {
+    const repeat = seen.get(tpl) ?? 0;
+    seen.set(tpl, repeat + 1);
+
+    // Cardio/interval finishers are always kept; the rest is cut to fit the session.
+    let slots = tpl.slots;
+    if (!tpl.fixed) {
+      const tail = slots.filter((s) => s.r === "intervals" || s.r === "cardio");
+      let body = slots.filter((s) => !tail.includes(s)).slice(0, Math.max(3, count - tail.length));
+      // Never leave half a superset.
+      const last = body[body.length - 1];
+      if (last?.pair && body.filter((s) => s.pair === last.pair).length < 2) body = body.slice(0, -1);
+      slots = [...body, ...tail];
+    }
+
+    const used = new Set<string>();
+    const built = slots
+      .map((s) => buildSlot(s, tpl.fixed ? 0 : repeat, used, !!tpl.fixed))
+      .filter((b): b is Built => b !== null);
+
+    // Superset labels (A1, A2…) only for complete pairs.
+    const exercises = built.map((b) => {
+      weeklyCardio += b.cardioMin;
+      const group = b.pair ? built.filter((o) => o.pair === b.pair) : [];
+      const { pair: _pair, cardioMin: _c, ...row } = b;
+      if (group.length !== 2) return row;
+      const first = group[0] === b;
+      const partner = first ? group[1] : group[0];
+      const label = `${b.pair}${first ? 1 : 2}`;
+      const pairNote =
+        lang === "es"
+          ? first
+            ? `${label} · sin descanso, pasa a ${partner.name}`
+            : `${label} · descansa después de la pareja`
+          : first
+            ? `${label} · no rest, go straight to ${partner.name}`
+            : `${label} · rest after the pair`;
+      return { ...row, rest_seconds: first ? 0 : row.rest_seconds, notes: [pairNote, row.notes].filter(Boolean).join(" · ") };
+    });
+
+    const suffix = repeat > 0 && !tpl.fixed && !/ [ABC]$/.test(tpl.title[0]) ? " B" : "";
+    const warm = tpl.warm ? buildWarmup(tpl.warm, equipment, meta.minutes, lang) : null;
+    return {
+      weekday: WEEKDAYS[daysPerWeek][dayIndex],
+      title: pick(tpl.title, lang) + suffix,
+      focus: pick(tpl.focus, lang),
       exercises,
       ...(warm ? { warmup: warm.items, warmup_minutes: warm.minutes } : {}),
     };
   });
 
-  const goalName = pick(GOAL_NAMES[goal], lang);
-  const splitName = pick(SPLIT_NAMES[daysPerWeek], lang);
-  const levelText =
-    lang === "es"
-      ? ["versión suave", "nivel estándar", "versión dura", "versión muy dura"][meta.level + 1]
-      : ["easier version", "standard level", "harder version", "hardest version"][meta.level + 1];
-  const summary =
-    lang === "es"
-      ? `${daysPerWeek} días por semana, sesiones de unos ${meta.minutes} minutos, ${levelText}. Cuando llegues al máximo de repeticiones en todas las series, sube el peso o pasa a una variante más difícil.`
-      : `${daysPerWeek} days a week, about ${meta.minutes}-minute sessions, ${levelText}. When you hit the top of the rep range on every set, add weight or move to a harder variation.`;
-
-  return { name: `${goalName} · ${splitName}`, summary, days, meta };
+  return {
+    name: `${pick(GOAL_NAMES[goal], lang)} · ${pick(program.split[daysPerWeek], lang)}`,
+    summary: summaryFor(goal, equipment, daysPerWeek, meta, weeklyCardio, lang),
+    days,
+    meta,
+  };
 }
 
-function clamp(n: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, n));
+const LEVELS: Record<Lang, string[]> = {
+  en: ["much easier version", "easier version", "standard level", "harder version", "much harder version", "hardest version"],
+  es: ["versión mucho más suave", "versión suave", "nivel estándar", "versión dura", "versión muy dura", "versión máxima"],
+};
+
+function summaryFor(goal: Goal, equipment: Equipment, days: number, meta: RoutineMeta, cardio: number, lang: Lang): string {
+  const levelText = LEVELS[lang][clamp(meta.level + 2, 0, 5)];
+  const intro =
+    lang === "es"
+      ? `${days} días por semana, sesiones de unos ${meta.minutes} minutos, ${levelText}.`
+      : `${days} days a week, about ${meta.minutes}-minute sessions, ${levelText}.`;
+  const es = lang === "es";
+  const text: Record<Goal, string> = {
+    muscle: es
+      ? "Cada músculo se entrena unas dos veces por semana. Termina cada serie a 1-2 repeticiones del fallo. Cuando llegues al máximo de repeticiones en todas las series, sube un poco el peso."
+      : "Every muscle is trained about twice a week. End each set 1-2 reps before failure. When you hit the top of the rep range on every set, add a little weight.",
+    strength: es
+      ? "El primer ejercicio de cada día es el principal: haz 2-3 series ligeras, luego las pesadas con descanso completo. Cuando completes todas las repeticiones, sube 2,5 kg la próxima vez."
+      : "The first lift each day is the main one: do 2-3 lighter sets, then the heavy sets with full rest. When you get every rep, add 2.5 kg next time.",
+    fatloss: es
+      ? `Los ejercicios con la misma letra (A1, A2) van seguidos, luego descansas. Unos ${cardio} min de cardio por semana aquí: suma paseos hasta 8.000-10.000 pasos al día. La comida es lo que más cuenta: mira la guía de comida del entrenador.`
+      : `Exercises with the same letter (A1, A2) are done back to back, then rest. About ${cardio} min of cardio a week here — add walks to reach 8,000-10,000 steps a day. Food matters most: see the coach's food guide.`,
+    calisthenics: es
+      ? `Empieza por la técnica mientras estás fresco. Cuando hagas el máximo de repeticiones con buena forma, pasa a la variante más difícil${equipment === "gym" ? " o añade peso con un cinturón o chaleco" : ""}.`
+      : `Start with the skill while you're fresh. When you reach the top of the rep range with clean form, move to the harder variation${equipment === "gym" ? " or add weight with a belt or vest" : ""}.`,
+    general: es
+      ? `Unos ${cardio} min de cardio por semana (la recomendación es 150; los paseos cuentan). Los días de fuerza trabajan todos los grupos musculares y el equilibrio te mantiene estable.`
+      : `About ${cardio} min of cardio a week (the guideline is 150; walks count). Strength days work every major muscle, and balance work keeps you steady.`,
+  };
+  return `${intro} ${text[goal]}`;
 }

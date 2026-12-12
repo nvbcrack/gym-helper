@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { saveProfile, type ProfileInput } from "@/app/actions";
 import type { Dict } from "@/i18n/en";
-import type { Equipment, Experience, Goal, Profile, Sex, Units } from "@/lib/types";
+import type { Equipment, Goal, Profile, Sex, Units } from "@/lib/types";
 
 const CM_PER_IN = 2.54;
 const KG_PER_LB = 0.45359237;
@@ -27,7 +27,6 @@ export function Onboarding({ t, initial }: { t: Dict["onboarding"]; initial: Pro
   );
   const [days, setDays] = useState<number | null>(initial?.days_per_week ?? null);
   const [goal, setGoal] = useState<Goal | null>(initial?.goal ?? null);
-  const [experience, setExperience] = useState<Experience | null>(initial?.experience ?? null);
   const [equipment, setEquipment] = useState<Equipment | null>(initial?.equipment ?? null);
   const [minutes, setMinutes] = useState<number | null>(initial?.session_minutes ?? null);
   const [limits, setLimits] = useState(initial?.limitations ?? "");
@@ -126,17 +125,6 @@ export function Onboarding({ t, initial }: { t: Dict["onboarding"]; initial: Pro
       ),
     },
     {
-      title: t.experience,
-      valid: experience !== null,
-      body: (
-        <Choices
-          value={experience}
-          onChange={setExperience}
-          options={(["beginner", "intermediate", "advanced"] as const).map((v) => [v, t.experiences[v]])}
-        />
-      ),
-    },
-    {
       title: t.equipment,
       valid: equipment !== null,
       body: (
@@ -189,7 +177,7 @@ export function Onboarding({ t, initial }: { t: Dict["onboarding"]; initial: Pro
       units,
       days_per_week: days,
       goal,
-      experience,
+      experience: null,
       equipment,
       session_minutes: minutes,
       limitations: limits,

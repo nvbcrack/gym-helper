@@ -58,8 +58,6 @@ export const es: Dict = {
       strength: "Ser más fuerte",
       general: "Forma física general",
     },
-    experience: "Tu experiencia",
-    experiences: { beginner: "Principiante", intermediate: "Intermedio", advanced: "Avanzado" },
     equipment: "¿Qué tienes?",
     equipments: { gym: "Gimnasio completo", home: "Casa con pesas", bodyweight: "Solo peso corporal" },
     session: "¿Cuánto dura una sesión?",

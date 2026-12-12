@@ -56,8 +56,6 @@ export const en = {
       strength: "Get stronger",
       general: "General fitness",
     },
-    experience: "Your experience",
-    experiences: { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" },
     equipment: "What do you have?",
     equipments: { gym: "Full gym", home: "Home with weights", bodyweight: "Bodyweight only" },
     session: "How long is a session?",

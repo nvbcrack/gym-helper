@@ -52,7 +52,8 @@ export async function saveProfile(input: ProfileInput) {
     units: input.units === "imperial" ? "imperial" : "metric",
     days_per_week: clampInt(input.days_per_week, 1, 7),
     goal: pick(input.goal, ["muscle", "calisthenics", "fatloss", "strength", "general"]),
-    experience: pick(input.experience, ["beginner", "intermediate", "advanced"]),
+    // Experience levels were removed: everyone starts at the standard level.
+    experience: null,
     equipment: pick(input.equipment, ["gym", "home", "bodyweight"]),
     session_minutes: clampInt(input.session_minutes, 10, 240),
     limitations: input.limitations?.trim().slice(0, 500) || null,

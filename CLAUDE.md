@@ -42,8 +42,9 @@ Keep `CHECKLIST.md` up to date: what's done, what's left for Claude, and what's 
 - `app/coach-actions.ts`: what each coach button does
 - `lib/game.ts`: all XP, rank, streak and badge rules, as pure functions
 - `lib/routine.ts`: the routine format (Zod)
-- `lib/coach/exercises.ts`: the exercise library (EN/ES), easiest to hardest per movement and equipment
-- `lib/coach/generator.ts`: builds the weekly plan (split, exercises, sets/reps) from the profile
+- `lib/coach/exercises.ts`: the exercise library (EN/ES), easiest to hardest per movement and equipment; `start` marks the standard version
+- `lib/coach/programs.ts`: how each goal trains (weekly split and day templates per goal, with the research behind it)
+- `lib/coach/generator.ts`: turns a program into the weekly plan (exercises, sets/reps, rest, supersets, cardio) from the profile. No experience levels: everyone starts at the standard version, and the coach's Harder/Easier buttons move up or down
 - `lib/coach/service.ts`: saves generated routines and calculates the food guide
 - `lib/coach/guide-text.ts`: how-to guide for every exercise (EN/ES); `lib/coach/guides.ts` finds the guide for an exercise name. A new exercise needs a guide here too.
 - `i18n/en.ts`, `i18n/es.ts`: all UI text. Every new string goes in **both** files.

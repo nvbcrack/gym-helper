@@ -18,7 +18,7 @@ export const daySchema = z.object({
 });
 
 export const routineMetaSchema = z.object({
-  level: z.number().int().min(-1).max(2), // easier (-1) … harder (+2)
+  level: z.number().int().min(-2).max(3), // easier (-2) … standard (0) … harder (+3)
   minutes: z.number().int().min(20).max(120),
 });
 
