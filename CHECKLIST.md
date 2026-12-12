@@ -21,7 +21,7 @@
 - [x] Screen 5: free built-in coach with guided buttons (build, harder, easier, shorter, longer, food guide, tips)
 - [x] Routine builder: exercise library in EN/ES; the routine is built automatically after onboarding and redone in the new language when you switch
 - [x] Beginners and intermediates only get simple, well-known exercises (65: squats, push-ups, lunges, crunches, planks, glute bridges, rows, curls…). Anything technical (handstands, crow pose, pike holds, pull-ups without help, jump lunges, Nordic curls, L-sits) is for advanced users only
-- [x] Calisthenics always uses bodyweight exercises, even with gym equipment
+- [x] Choosing a gym always means weights (barbell, dumbbells, machines), whatever the goal
 - [x] Tap any exercise or warm-up drill (Home or Routine) to see a how-to guide: muscles worked, 3 steps and a key tip, in English and Spanish (every exercise has one)
 - [x] Warm-up before every session (light cardio, mobility, core) that scales with session length: about 5 min for 30-min sessions, up to 12 min for 90-min sessions
 - [x] Browser test of the full flow (sign-up → onboarding → I trained → coach → routine → Spanish), with screenshots checked
@@ -33,20 +33,25 @@
 - [x] Supabase keys in `.env.local` (I fixed the URL)
 - [x] Database tables created in Supabase, protected so each user sees only their own data
 - [x] Automatic test with 2 temporary accounts: login, pages, saving, duplicate-day block and privacy all pass (test accounts deleted)
+- [x] Forgot password (email link) and Change password (Profile), in English and Spanish, tested in a browser
+- [x] Security check: no secrets in GitHub or on the live site; database locked to logged-in owners only (extra permissions removed); safety headers on every page; profile answers checked against allowed lists; links can't send people to other sites
+- [x] Personal email removed from the GitHub history (commits use a private GitHub address)
 
 ## To do: me
-- [ ] Once your keys are in: click through every screen and fix anything that breaks
+- [ ] For other people to get reset emails: set up a free email sender (e.g. Resend) in Supabase. The built-in one only emails you, the project owner, and only a few per hour
 
 ## To do: you (I'll walk you through it)
-- [ ] (Optional) In Supabase, turn off "Confirm email" under Authentication → Sign In / Providers → Email, for faster testing
-- [ ] Open http://localhost:3000 and try the whole app
+- [x] Turned off "Confirm email" in Supabase
+- [ ] In Supabase → Authentication → URL Configuration, set Site URL to https://gym-helper-ochre.vercel.app (needed for the reset-password email link)
+- [ ] In GitHub → Settings → Emails, tick "Keep my email addresses private" and "Block command line pushes that expose my email"
+- [ ] (Optional) Turn on two-step login for Vercel and GitHub
 
-## To test together
-- [ ] Full run in English and in Spanish
-- [ ] The coach builds a routine and "Make it harder" changes it
-- [ ] "I trained" gives +100 XP, and a second press the same day is blocked
-- [ ] The "First rep" badge appears
+## Tested (all pass)
+- [x] Full run in English and in Spanish
+- [x] The coach builds a routine and "Make it harder" changes it
+- [x] "I trained" gives +100 XP, and a second press the same day is blocked
+- [x] The "First rep" badge appears
 
-## Later (not now)
+## Online
 - [x] Pushed to GitHub: https://github.com/nvbcrack/gym-helper
-- [ ] Put the app online (Vercel)
+- [x] Online on Vercel: https://gym-helper-ochre.vercel.app (tested: sign-up, onboarding, I trained, coach, routine, profile, Spanish)

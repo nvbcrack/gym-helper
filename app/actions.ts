@@ -34,7 +34,8 @@ export async function chooseLanguage(lang: Lang, next: string = "/login") {
     if (profile && meta) await saveGeneratedRoutine(supabase, { ...profile, language: lang }, meta, lang);
   }
   revalidatePath("/", "layout");
-  redirect(next.startsWith("/") ? next : "/login");
+  // Only go to pages inside this app ("//other-site.com" would leave it).
+  redirect(/^\/(?![/\\])/.test(next) ? next : "/login");
 }
 
 export type ProfileInput = Omit<Profile, "id" | "onboarded" | "language">;
@@ -45,14 +46,14 @@ export async function saveProfile(input: ProfileInput) {
   const clean = {
     name: input.name?.trim().slice(0, 60) || null,
     age: clampInt(input.age, 10, 100),
-    sex: input.sex,
+    sex: pick(input.sex, ["male", "female", "other"]),
     height_cm: clampNum(input.height_cm, 100, 250),
     weight_kg: clampNum(input.weight_kg, 25, 350),
     units: input.units === "imperial" ? "imperial" : "metric",
     days_per_week: clampInt(input.days_per_week, 1, 7),
-    goal: input.goal,
-    experience: input.experience,
-    equipment: input.equipment,
+    goal: pick(input.goal, ["muscle", "calisthenics", "fatloss", "strength", "general"]),
+    experience: pick(input.experience, ["beginner", "intermediate", "advanced"]),
+    equipment: pick(input.equipment, ["gym", "home", "bodyweight"]),
     session_minutes: clampInt(input.session_minutes, 10, 240),
     limitations: input.limitations?.trim().slice(0, 500) || null,
   };
@@ -149,6 +150,11 @@ export async function logWeight(formData: FormData) {
   const { data: p } = await supabase.from("profiles").select("days_per_week").eq("id", user.id).single();
   await syncBadges(supabase, gameState(days, p?.days_per_week ?? 3, await userToday()));
   revalidatePath("/profile");
+}
+
+/** Keep only answers from the allowed list. */
+function pick<T extends string>(value: unknown, allowed: readonly T[]): T | null {
+  return allowed.includes(value as T) ? (value as T) : null;
 }
 
 export async function signOut() {

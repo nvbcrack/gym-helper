@@ -28,8 +28,8 @@ function friendlyError(t: Dict["auth"]["errors"], error: { code?: string; status
 
 export function LoginForm({ t, lang }: { t: Dict["auth"]; lang: Lang }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"login" | "signup">("login");
-  const [email, setEmail] = useState("");
+  const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
+  const [rawEmail, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -39,7 +39,15 @@ export function LoginForm({ t, lang }: { t: Dict["auth"]; lang: Lang }) {
     setBusy(true);
     setMessage(null);
     const supabase = createClient();
-    if (mode === "signup") {
+    // Phones often add a space or a capital letter to the email.
+    const email = rawEmail.trim().toLowerCase();
+    if (mode === "forgot") {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth/callback?next=/new-password`,
+      });
+      // Same message whether or not the account exists, so nobody can test which emails have accounts.
+      setMessage(error && (error.status === 429 || error.code?.includes("rate_limit")) ? t.errors.rateLimit : t.linkSent);
+    } else if (mode === "signup") {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -69,11 +77,12 @@ export function LoginForm({ t, lang }: { t: Dict["auth"]; lang: Lang }) {
       </div>
       <div>
         <h1 className="display text-4xl font-semibold">
-          {mode === "login" ? t.login : t.signup}
+          {mode === "login" ? t.login : mode === "signup" ? t.signup : t.resetTitle}
         </h1>
-        <p className="mt-3 text-muted">{t.tagline}</p>
+        <p className="mt-3 text-muted">{mode === "forgot" ? t.resetText : t.tagline}</p>
         <form onSubmit={submit} className="mt-10 flex flex-col gap-6">
-          <Field label={t.email} type="email" value={email} onChange={setEmail} autoComplete="email" />
+          <Field label={t.email} type="email" value={rawEmail} onChange={setEmail} autoComplete="email" />
+          {mode !== "forgot" && (
           <Field
             label={t.password}
             type="password"
@@ -81,12 +90,25 @@ export function LoginForm({ t, lang }: { t: Dict["auth"]; lang: Lang }) {
             onChange={setPassword}
             autoComplete={mode === "login" ? "current-password" : "new-password"}
           />
+          )}
+          {mode === "login" && (
+            <button
+              type="button"
+              onClick={() => {
+                setMode("forgot");
+                setMessage(null);
+              }}
+              className="-mt-3 self-start text-sm text-muted underline underline-offset-4"
+            >
+              {t.forgot}
+            </button>
+          )}
           {message && <p className="text-sm">{message}</p>}
           <button
             disabled={busy}
             className="display mt-2 rounded-lg bg-ink py-4 text-lg font-semibold text-paper disabled:opacity-50"
           >
-            {mode === "login" ? t.login : t.signup}
+            {mode === "login" ? t.login : mode === "signup" ? t.signup : t.sendLink}
           </button>
         </form>
       </div>
@@ -98,10 +120,16 @@ export function LoginForm({ t, lang }: { t: Dict["auth"]; lang: Lang }) {
         }}
         className="text-left text-sm"
       >
-        <span className="text-muted">{mode === "login" ? t.noAccount : t.haveAccount} </span>
-        <span className="font-semibold underline underline-offset-4">
-          {mode === "login" ? t.signup : t.login}
-        </span>
+        {mode === "forgot" ? (
+          <span className="font-semibold underline underline-offset-4">{t.backToLogin}</span>
+        ) : (
+          <>
+            <span className="text-muted">{mode === "login" ? t.noAccount : t.haveAccount} </span>
+            <span className="font-semibold underline underline-offset-4">
+              {mode === "login" ? t.signup : t.login}
+            </span>
+          </>
+        )}
       </button>
     </main>
   );

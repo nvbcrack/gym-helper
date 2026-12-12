@@ -57,23 +57,23 @@ alter table public.workouts enable row level security;
 alter table public.badges enable row level security;
 
 drop policy if exists "own profile" on public.profiles;
-create policy "own profile" on public.profiles for all
+create policy "own profile" on public.profiles for all to authenticated
   using (auth.uid() = id) with check (auth.uid() = id);
 
 drop policy if exists "own weight logs" on public.weight_logs;
-create policy "own weight logs" on public.weight_logs for all
+create policy "own weight logs" on public.weight_logs for all to authenticated
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 drop policy if exists "own routine" on public.routines;
-create policy "own routine" on public.routines for all
+create policy "own routine" on public.routines for all to authenticated
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 drop policy if exists "own workouts" on public.workouts;
-create policy "own workouts" on public.workouts for all
+create policy "own workouts" on public.workouts for all to authenticated
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 drop policy if exists "own badges" on public.badges;
-create policy "own badges" on public.badges for all
+create policy "own badges" on public.badges for all to authenticated
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- Logged-in users may use the tables (the policies above still limit them to their own rows).
@@ -83,3 +83,9 @@ grant select, insert, update, delete on
   public.profiles, public.weight_logs, public.routines, public.workouts, public.badges
   to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
+
+-- Hardening: take away everything else. TRUNCATE in particular would skip the "own rows" rules.
+revoke all on public.profiles, public.weight_logs, public.routines, public.workouts, public.badges from anon;
+revoke truncate, trigger, references on
+  public.profiles, public.weight_logs, public.routines, public.workouts, public.badges
+  from authenticated;

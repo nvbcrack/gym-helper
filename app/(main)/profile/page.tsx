@@ -106,6 +106,9 @@ export default async function ProfilePage() {
             <span className="text-muted">{lang === "en" ? "English → Español" : "Español → English"}</span>
           </button>
         </form>
+        <Link href="/new-password" className="py-4 text-sm font-medium">
+          {t.profile.changePassword} →
+        </Link>
         <form action={signOut}>
           <button className="w-full py-4 text-left text-sm font-medium text-muted">
             {t.profile.logout}
