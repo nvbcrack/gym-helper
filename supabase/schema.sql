@@ -89,3 +89,23 @@ revoke all on public.profiles, public.weight_logs, public.routines, public.worko
 revoke truncate, trigger, references on
   public.profiles, public.weight_logs, public.routines, public.workouts, public.badges
   from authenticated;
+
+-- What you lifted: one row per exercise per day (weight in kg; 0 = bodyweight).
+create table if not exists public.exercise_logs (
+  id bigint generated always as identity primary key,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  day date not null,
+  exercise text not null check (char_length(exercise) between 1 and 100),
+  weight_kg numeric(6,2) not null default 0 check (weight_kg >= 0 and weight_kg <= 1000),
+  reps int not null check (reps between 1 and 200),
+  created_at timestamptz not null default now(),
+  unique (user_id, day, exercise)
+);
+create index if not exists exercise_logs_user_exercise on public.exercise_logs (user_id, exercise, day desc);
+alter table public.exercise_logs enable row level security;
+drop policy if exists "own exercise logs" on public.exercise_logs;
+create policy "own exercise logs" on public.exercise_logs for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+revoke all on public.exercise_logs from anon;
+grant select, insert, update, delete on public.exercise_logs to authenticated;
+revoke truncate, trigger, references on public.exercise_logs from authenticated;

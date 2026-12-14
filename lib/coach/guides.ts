@@ -21,6 +21,11 @@ for (const byEquipment of Object.values(LIBRARY))
 for (const [en, es] of Object.values(CARDIO)) add(en, es);
 for (const list of [...Object.values(MOBILITY), ...Object.values(CORE)]) for (const m of list) add(m.en, m.es);
 
+/** The same key for an exercise in English or Spanish, so lift history survives a language switch. */
+export function exerciseKey(name: string): string {
+  return NAME_TO_KEY.get(name.toLowerCase()) ?? name.trim().slice(0, 100);
+}
+
 export function getGuide(name: string, lang: Lang): Guide | null {
   const key = NAME_TO_KEY.get(name.toLowerCase());
   if (!key) return null;

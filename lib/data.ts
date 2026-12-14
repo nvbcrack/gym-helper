@@ -40,6 +40,26 @@ export async function loadRoutine(
   return parsed.success ? parsed.data : null;
 }
 
+/** The most recent log for each exercise key (today's included). */
+export async function loadLastLifts(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  keys: string[],
+): Promise<Map<string, { day: string; weight_kg: number; reps: number }>> {
+  const result = new Map<string, { day: string; weight_kg: number; reps: number }>();
+  if (!keys.length) return result;
+  const { data } = await supabase
+    .from("exercise_logs")
+    .select("exercise, day, weight_kg, reps")
+    .in("exercise", keys)
+    .order("day", { ascending: false })
+    .limit(200);
+  for (const row of data ?? []) {
+    if (!result.has(row.exercise))
+      result.set(row.exercise, { day: row.day, weight_kg: Number(row.weight_kg), reps: row.reps });
+  }
+  return result;
+}
+
 export function todayIn(timeZone?: string): string {
   // en-CA formats as YYYY-MM-DD
   return new Intl.DateTimeFormat("en-CA", { timeZone: timeZone || undefined }).format(new Date());

@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { loadRoutine, loadWorkoutDays, requireProfile, userToday } from "@/lib/data";
+import { loadLastLifts, loadRoutine, loadWorkoutDays, requireProfile, userToday } from "@/lib/data";
 import { gameState, rankFor, RANKS } from "@/lib/game";
 import { weekdayOf } from "@/lib/routine";
 import { TrainedButton } from "@/components/trained-button";
 import { XpBar } from "@/components/xp-bar";
 import { ExerciseItem } from "@/components/exercise-item";
-import { getGuide } from "@/lib/coach/guides";
+import { exerciseKey, getGuide } from "@/lib/coach/guides";
+import { LiftLogger } from "@/components/lift-logger";
+import { formatWeight, harderFromNotes, repRange, suggest, type Suggestion } from "@/lib/progress";
 
 export default async function HomePage() {
   const { supabase, profile, lang, t } = await requireProfile();
@@ -16,6 +18,32 @@ export default async function HomePage() {
   const { rank, index, next, progress } = rankFor(game.xp);
   const loggedToday = days.includes(today);
   const todayPlan = routine?.days.find((d) => d.weekday === weekdayOf(today)) ?? null;
+  // Lift history for today's rep-based exercises (not timed holds or cardio).
+  const units = profile.units === "imperial" ? "imperial" : "metric";
+  const loggable = (todayPlan?.exercises ?? []).filter((ex) => repRange(ex.reps));
+  const lifts = await loadLastLifts(supabase, loggable.map((ex) => exerciseKey(ex.name)));
+  const liftInfo = (ex: { name: string; reps: string; notes: string }) => {
+    if (!repRange(ex.reps)) return null;
+    const last = lifts.get(exerciseKey(ex.name)) ?? null;
+    const weightText = (kg: number) => (kg > 0 ? formatWeight(kg, units) : t.lift.bodyweight);
+    const tip: Suggestion | null = last ? suggest(last, ex.reps, units, harderFromNotes(ex.notes)) : null;
+    const fill = (s: string, k: string, v: string | number) => s.replace(`{${k}}`, String(v));
+    const suggestion = !tip
+      ? null
+      : tip.kind === "heavier"
+        ? fill(t.lift.heavier, "weight", tip.weight)
+        : tip.kind === "harderVersion"
+          ? fill(t.lift.harderVersion, "name", tip.name)
+          : tip.kind === "stay"
+            ? fill(t.lift.stay, "reps", tip.reps)
+            : t.lift.moreReps;
+    return {
+      lastText: last ? `${weightText(last.weight_kg)} × ${last.reps}` : null,
+      suggestion,
+      loggedToday: last?.day === today,
+      defaultWeight: last && last.weight_kg > 0 ? formatWeight(last.weight_kg, units).replace(/ (kg|lb)$/, "") : "",
+    };
+  };
   const dateLabel = new Intl.DateTimeFormat(lang, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(
     new Date(`${today}T12:00:00Z`),
   );
@@ -79,16 +107,21 @@ export default async function HomePage() {
               </p>
             ) : null}
             <ul className="mt-3 divide-y divide-line border-t border-line">
-              {todayPlan.exercises.map((ex, i) => (
-                <ExerciseItem
-                  key={i}
-                  compact
-                  name={ex.name}
-                  right={`${ex.sets} × ${ex.reps}`}
-                  guide={getGuide(ex.name, lang)}
-                  labels={t.routine.guide}
-                />
-              ))}
+              {todayPlan.exercises.map((ex, i) => {
+                const info = liftInfo(ex);
+                return (
+                  <ExerciseItem
+                    key={i}
+                    compact
+                    name={ex.name}
+                    right={`${ex.sets} × ${ex.reps}`}
+                    guide={getGuide(ex.name, lang)}
+                    labels={t.routine.guide}
+                  >
+                    {info && <LiftLogger name={ex.name} {...info} unit={units === "imperial" ? "lb" : "kg"} t={t.lift} />}
+                  </ExerciseItem>
+                );
+              })}
             </ul>
             <Link href="/routine" className="mt-3 inline-flex text-sm font-semibold text-accent">
               {t.routine.seeAll} →

@@ -9,6 +9,8 @@ import { loadWorkoutDays, userToday } from "@/lib/data";
 import { gameState, rankFor, type BadgeId } from "@/lib/game";
 import { syncBadges } from "@/lib/badges";
 import { currentMeta, saveGeneratedRoutine } from "@/lib/coach/service";
+import { exerciseKey } from "@/lib/coach/guides";
+import { toKg } from "@/lib/progress";
 import type { Lang, Profile } from "@/lib/types";
 
 async function getUserOrThrow() {
@@ -171,4 +173,24 @@ function clampInt(v: unknown, min: number, max: number): number | null {
 function clampNum(v: unknown, min: number, max: number): number | null {
   const n = Number(v);
   return Number.isFinite(n) && n >= min && n <= max ? n : null;
+}
+
+/** Save what you lifted today for one exercise (weight 0 or empty = bodyweight). */
+export async function logLift(name: string, weightInput: string, repsInput: string): Promise<{ ok: boolean }> {
+  const { supabase, user } = await getUserOrThrow();
+  const reps = clampInt(repsInput, 1, 200);
+  const raw = weightInput.trim() === "" ? 0 : Number(weightInput.replace(",", "."));
+  if (!reps || !Number.isFinite(raw) || raw < 0) return { ok: false };
+  const { data: profile } = await supabase.from("profiles").select("units").eq("id", user.id).single();
+  const weight_kg = Math.round(toKg(raw, profile?.units === "imperial" ? "imperial" : "metric") * 100) / 100;
+  if (weight_kg > 1000) return { ok: false };
+  const { error } = await supabase
+    .from("exercise_logs")
+    .upsert(
+      { user_id: user.id, day: await userToday(), exercise: exerciseKey(String(name)), weight_kg, reps },
+      { onConflict: "user_id,day,exercise" },
+    );
+  if (error) return { ok: false };
+  revalidatePath("/");
+  return { ok: true };
 }

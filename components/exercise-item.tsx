@@ -17,6 +17,7 @@ export function ExerciseItem({
   guide,
   labels,
   compact,
+  children,
 }: {
   name: string;
   right: string;
@@ -24,6 +25,8 @@ export function ExerciseItem({
   guide: Guide | null;
   labels: GuideLabels;
   compact?: boolean;
+  /** Extra content under the row (e.g. the lift logger). */
+  children?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const pad = compact ? "py-2" : "py-3";
@@ -79,6 +82,7 @@ export function ExerciseItem({
           </p>
         </div>
       )}
+      {children && <div className="mt-2">{children}</div>}
     </li>
   );
 }
